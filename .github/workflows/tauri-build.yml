@@ -60,7 +60,17 @@ jobs:
         with:
           toolchain: stable
       - name: Build Tauri
-        run: npx tauri build
+        shell: pwsh
+        run: |
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            npx tauri build
+            if ($LASTEXITCODE -eq 0) {
+              exit 0
+            }
+            Write-Warning "Échec du build Tauri (tentative $attempt). Nouvel essai dans 15 secondes."
+            Start-Sleep -Seconds 15
+          }
+          exit 1
       - name: Smoke test the built app
         shell: pwsh
         run: |
