@@ -7,6 +7,7 @@ import { join } from "node:path";
  * Jest ou React Native Testing Library vers des versions incompatibles.
  */
 const MINIMUM_FIXED_VERSIONS: Record<string, string> = {
+  "cross-spawn": "7.1.2",
   "decode-uri-component": "0.5.1",
   "markdown-it": "14.3.3",
   "node-forge": "1.4.1",

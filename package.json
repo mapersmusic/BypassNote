@@ -80,6 +80,7 @@
     "typescript": "~5.9.2"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
     "decode-uri-component": "^0.5.1",
     "markdown-it": "^14.3.3",
     "node-forge": "^1.4.1",
