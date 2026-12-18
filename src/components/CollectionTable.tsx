@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 import type { Collection } from "@/constants/collections";
 import {
@@ -10,6 +10,7 @@ import {
   type Row,
 } from "@/constants/schema";
 import { IconExternalLink, IconPencil, IconPlus, IconTrash } from "@/components/icons";
+import { openExternal } from "@/lib/external-links";
 import { useBpnote } from "@/lib/store";
 import { colors, fontFamily, FontSize, globalStyles, radii, Spacing } from "@/styles/global";
 
@@ -49,13 +50,6 @@ function rowKey(item: Row): string {
   }
 
   return key;
-}
-
-/** `window.open(..., '_blank')` de l'ancienne version, via Linking. */
-function openExternal(url: string) {
-  Linking.openURL(url).catch(() => {
-    // URL invalide ou schéma non géré : rien à faire de plus.
-  });
 }
 
 /** Tableau d'édition — transposition de `renderMain()` : tri, recherche, actions. */
@@ -196,7 +190,11 @@ export function CollectionTable({ collection, onAdd, onEdit, onDelete }: Props) 
                       {column.link !== undefined ? (
                         href ? (
                           <Pressable
-                            onPress={() => openExternal(href)}
+                            onPress={() => {
+                              void openExternal(href).catch(() => {
+                                // URL invalide ou schéma non géré : rien à faire de plus.
+                              });
+                            }}
                             style={styles.iconBtn}
                             hitSlop={6}
                             accessibilityRole="link"

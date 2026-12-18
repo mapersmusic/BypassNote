@@ -4,6 +4,8 @@
   "description": "Permissions par défaut de la fenêtre principale de BypassNote",
   "windows": ["main"],
   "permissions": [
-    "core:default"
+    "core:default",
+    "opener:allow-open-url",
+    "opener:allow-default-urls"
   ]
 }

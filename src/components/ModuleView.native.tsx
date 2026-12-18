@@ -1,6 +1,7 @@
-import { Linking, Modal, StyleSheet, View } from "react-native";
+import { Modal, StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
 
+import { openExternal } from "@/lib/external-links";
 import { colors } from "@/styles/global";
 
 import type { ModuleViewProps } from "./module-view-types";
@@ -28,7 +29,7 @@ export function ModuleView({ html, onClose, onBridge }: ModuleViewProps) {
           }}
           onShouldStartLoadWithRequest={(request) => {
             if (/^https?:\/\//i.test(request.url)) {
-              Linking.openURL(request.url).catch(() => {});
+              void openExternal(request.url).catch(() => {});
               return false;
             }
             return true;
