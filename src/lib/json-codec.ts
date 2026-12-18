@@ -179,25 +179,33 @@ function sourceFromJson(value: unknown, path: string): Source {
   const obj = asObject(value, path);
 
   checkKeys(obj, ["id", "type", "data", "title", "key", "bpm"], path);
-  for (const required of ["id", "type", "data", "key", "bpm"]) {
+  for (const required of ["id", "type", "data", "bpm"]) {
     requireKey(obj, required, path);
   }
 
-  const key = asObject(obj.key, `${path}.key`);
+  // Une source peut ne pas avoir de gamme : `key` est alors absente ou null,
+  // comme un champ message non renseigné dans le mapping JSON du protobuf.
+  let key: Source["key"] = null;
 
-  checkKeys(key, ["tonic", "mode"], `${path}.key`);
-  requireKey(key, "tonic", `${path}.key`);
-  requireKey(key, "mode", `${path}.key`);
+  if (obj.key !== undefined && obj.key !== null) {
+    const keyObject = asObject(obj.key, `${path}.key`);
+
+    checkKeys(keyObject, ["tonic", "mode"], `${path}.key`);
+    requireKey(keyObject, "tonic", `${path}.key`);
+    requireKey(keyObject, "mode", `${path}.key`);
+
+    key = {
+      tonic: asEnum(keyObject.tonic, TONIC_BY_NAME, `${path}.key.tonic`),
+      mode: asEnum(keyObject.mode, MODE_BY_NAME, `${path}.key.mode`),
+    };
+  }
 
   return {
     id: asInteger(obj.id, `${path}.id`),
     type: asEnum(obj.type, SOURCE_TYPE_BY_NAME, `${path}.type`),
     data: asString(obj.data, `${path}.data`),
     title: obj.title === undefined ? "" : asString(obj.title, `${path}.title`),
-    key: {
-      tonic: asEnum(key.tonic, TONIC_BY_NAME, `${path}.key.tonic`),
-      mode: asEnum(key.mode, MODE_BY_NAME, `${path}.key.mode`),
-    },
+    key,
     bpm: asInteger(obj.bpm, `${path}.bpm`, { max: UINT32_MAX }),
   };
 }
@@ -270,17 +278,19 @@ function sourceToJson(source: Source): Record<string, unknown> {
     fail(`source #${source.id} : type de source inconnu (${source.type}).`);
   }
 
-  // Le standard exige une Key sur chaque source : impossible d'inventer une
-  // tonalité, on refuse l'export plutôt que d'altérer les données.
-  if (!source.key) {
-    fail(`source #${source.id} : tonalité absente, renseignez la Key avant l'export JSON.`);
-  }
+  // Une source sans gamme s'exporte avec `key: null`, comme le mapping JSON
+  // du protobuf (toObject avec defaults) qui écrit null pour un message absent.
+  let key: { tonic: string; mode: string } | null = null;
 
-  const tonic = TONIC_BY_VALUE[source.key.tonic];
-  const mode = MODE_BY_VALUE[source.key.mode];
+  if (source.key) {
+    const tonic = TONIC_BY_VALUE[source.key.tonic];
+    const mode = MODE_BY_VALUE[source.key.mode];
 
-  if (tonic === undefined || mode === undefined) {
-    fail(`source #${source.id} : tonalité inconnue.`);
+    if (tonic === undefined || mode === undefined) {
+      fail(`source #${source.id} : tonalité inconnue.`);
+    }
+
+    key = { tonic, mode };
   }
 
   return {
@@ -288,7 +298,7 @@ function sourceToJson(source: Source): Record<string, unknown> {
     type,
     data: source.data ?? "",
     ...(source.title ? { title: source.title } : {}),
-    key: { tonic, mode },
+    key,
     bpm: source.bpm ?? 0,
   };
 }

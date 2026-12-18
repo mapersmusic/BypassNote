@@ -82,13 +82,16 @@
     "Source": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "type", "data", "key", "bpm"],
+      "required": ["id", "type", "data", "bpm"],
       "properties": {
         "id": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
         "type": { "$ref": "#/$defs/SourceType" },
         "data": { "type": "string", "description": "URL de la source (vidéo, piste…)." },
         "title": { "type": "string" },
-        "key": { "$ref": "#/$defs/Key" },
+        "key": {
+          "anyOf": [{ "$ref": "#/$defs/Key" }, { "type": "null" }],
+          "description": "Tonalité de la source. Absente ou null = gamme non définie, comme un champ message non renseigné du protobuf."
+        },
         "bpm": { "type": "integer", "minimum": 0, "description": "À ressaisir à la main si l'API se trompe — à vérifier au piano." }
       }
     },

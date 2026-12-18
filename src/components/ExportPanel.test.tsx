@@ -115,11 +115,11 @@ describe("ExportPanel", () => {
     expect(onExport).toHaveBeenCalledWith("mon-export", "json");
   });
 
-  it("n'échoue pas d'afficher la taille JSON d'une source sans Key", () => {
+  it("affiche la taille JSON même pour une source sans Key", () => {
     renderPanel();
 
-    // La source du fixture n'a pas de Key : le format JSON est indisponible
-    // mais le panneau doit rester affichable (taille repliée à 0).
+    // La source du fixture n'a pas de Key : elle s'exporte avec `key: null`,
+    // le panneau affiche donc la taille du JSON produit.
     fireEvent.press(screen.getByLabelText("Exporter au format .json"));
 
     expect(screen.getByText(/^3\/3 · /)).toBeTruthy();

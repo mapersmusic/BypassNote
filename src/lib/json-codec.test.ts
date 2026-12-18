@@ -88,13 +88,13 @@ describe("stateToJson", () => {
     expect(json.sources[0].type).toBe("URL");
   });
 
-  it("refuse l'export d'une source sans tonalité", () => {
-    expect(() =>
-      stateToJson({
-        ...EMPTY,
-        sources: [{ id: 7, type: 2, data: "abc", title: "", bpm: 120 }],
-      }),
-    ).toThrow("source #7 : tonalité absente");
+  it("exporte une source sans tonalité avec key null", () => {
+    const json = stateToJson({
+      ...EMPTY,
+      sources: [{ id: 7, type: 2, data: "abc", title: "", bpm: 120 }],
+    }) as Record<string, any>;
+
+    expect(json.sources[0].key).toBeNull();
   });
 
   it("refuse l'export d'un type de source inconnu", () => {
@@ -179,10 +179,24 @@ describe("jsonToState", () => {
     ).toThrow("sources[0].type : valeur d'enum inconnue « VIMEO »");
   });
 
-  it("rejette une source sans key (champ requis du standard)", () => {
+  it("importe une source sans key ou avec key null (gamme non définie)", () => {
+    const sansKey = jsonToState({
+      sources: [{ id: 1, type: "URL", data: "abc", bpm: 120 }],
+    });
+    const nullKey = jsonToState({
+      sources: [{ id: 1, type: "URL", data: "abc", key: null, bpm: 120 }],
+    });
+
+    expect(sansKey.sources[0].key).toBeNull();
+    expect(nullKey.sources[0].key).toBeNull();
+  });
+
+  it("rejette une key incomplète", () => {
     expect(() =>
-      jsonToState({ sources: [{ id: 1, type: "URL", data: "abc", bpm: 120 }] }),
-    ).toThrow("sources[0] : « key » est requis");
+      jsonToState({
+        sources: [{ id: 1, type: "URL", data: "abc", key: { tonic: "TONIC_A" }, bpm: 120 }],
+      }),
+    ).toThrow("sources[0].key : « mode » est requis");
   });
 
   it("rejette un trick sans description", () => {
@@ -221,6 +235,15 @@ describe("aller-retour", () => {
 
   it("parseJson signale un texte JSON invalide", () => {
     expect(() => parseJson("{ pas du json")).toThrow("JSON BypassNote : texte illisible");
+  });
+
+  it("fait l'aller-retour d'une source sans gamme", () => {
+    const state: BpnoteState = {
+      ...EMPTY,
+      sources: [{ id: 1, type: 2, data: "abc", title: "", key: null, bpm: 120 }],
+    };
+
+    expect(parseJson(serializeJson(state))).toEqual(state);
   });
 });
 
