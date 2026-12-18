@@ -52,9 +52,9 @@ export type NavbarAction = {
 /** Actions de l'en-tête, dans l'ordre de l'ancienne version web. */
 export const DEFAULT_ACTIONS: NavbarAction[] = [
   { key: "hex", label: "Hex", icon: IconTerminal2 },
-  { key: "import", label: "Importer .bpnote", icon: IconUpload },
+  { key: "import", label: "Importer", icon: IconUpload },
   { key: "modules", label: "Modules", icon: IconShape },
-  { key: "export", label: "Exporter .bpnote", icon: IconDownload, variant: "primary" },
+  { key: "export", label: "Exporter", icon: IconDownload, variant: "primary" },
 ];
 
 type NavbarProps = {

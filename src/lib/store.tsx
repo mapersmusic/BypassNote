@@ -14,7 +14,7 @@ import {
   STANDARD_VERSION,
   type BpnoteState,
 } from "@/lib/codec";
-import { pickBpnoteFiles, shareBpnote } from "@/lib/file-io";
+import { pickImportFiles, shareBpnote, shareJson, type ExportFormat } from "@/lib/file-io";
 import { filterStateForExport, type ExportSelection } from "@/lib/export-selection";
 
 /**
@@ -65,9 +65,10 @@ type Store = {
   openExport: () => void;
   closeExport: () => void;
   dismissStatus: () => void;
-  importBpnote: () => Promise<void>;
+  /** Importe et fusionne les fichiers `.bpnote` / `.json` choisis. */
+  importFiles: () => Promise<void>;
   /** Exporte l'état filtré par la sélection (tout l'état par défaut). */
-  exportBpnote: (selection?: ExportSelection, name?: string) => Promise<void>;
+  exportFile: (selection?: ExportSelection, name?: string, format?: ExportFormat) => Promise<void>;
   /** Vide l'état et supprime le brouillon de sauvegarde automatique. */
   resetWorkspace: () => Promise<void>;
 
@@ -119,9 +120,9 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
   const closeExport = useCallback(() => setExportOpen(false), []);
   const dismissStatus = useCallback(() => setStatus({ kind: "idle" }), []);
 
-  const importBpnote = useCallback(async () => {
+  const importFiles = useCallback(async () => {
     try {
-      const { files, merged } = await pickBpnoteFiles(state);
+      const { files, merged } = await pickImportFiles(state);
 
       if (files.length === 0) {
         return;
@@ -143,9 +144,18 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
     }
   }, [state]);
 
-  const exportBpnote = useCallback(async (selection?: ExportSelection, name?: string) => {
+  const exportFile = useCallback(async (selection?: ExportSelection, name?: string, format: ExportFormat = "bpnote") => {
     try {
       const exported = selection ? filterStateForExport(state, selection) : state;
+
+      if (format === "json") {
+        await shareJson(exported, name);
+        setStatus({
+          kind: "info",
+          message: `Exporté JSON : ${(name ?? "").trim() || "export"}.json`,
+        });
+        return;
+      }
 
       await shareBpnote(exported, name);
       setStatus({ kind: "info", message: `Exporté (${encodedSize(exported)} octets).` });
@@ -216,8 +226,8 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
       openExport,
       closeExport,
       dismissStatus,
-      importBpnote,
-      exportBpnote,
+      importFiles,
+      exportFile,
       resetWorkspace,
       addItem,
       updateItem,
@@ -239,8 +249,8 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
       openExport,
       closeExport,
       dismissStatus,
-      importBpnote,
-      exportBpnote,
+      importFiles,
+      exportFile,
       resetWorkspace,
       addItem,
       updateItem,

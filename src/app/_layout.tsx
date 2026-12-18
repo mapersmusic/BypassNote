@@ -74,8 +74,8 @@ function Shell() {
     openModules,
     openExport,
     closeExport,
-    importBpnote,
-    exportBpnote,
+    importFiles,
+    exportFile,
     resetWorkspace,
   } = useBpnote();
 
@@ -105,8 +105,8 @@ function Shell() {
     );
   };
 
-  const runExport = (name: string) => {
-    void exportBpnote(exportSelection, name);
+  const runExport = (name: string, format: "bpnote" | "json") => {
+    void exportFile(exportSelection, name, format);
     closeExport();
   };
 
@@ -148,9 +148,9 @@ function Shell() {
           { key: "hex", label: "Hex", icon: IconTerminal2, onPress: toggleHex },
           {
             key: "import",
-            label: "Importer .bpnote",
+            label: "Importer",
             icon: IconUpload,
-            onPress: importBpnote,
+            onPress: importFiles,
           },
           {
             key: "modules",
@@ -166,7 +166,7 @@ function Shell() {
           },
           {
             key: "export",
-            label: "Exporter .bpnote",
+            label: "Exporter",
             icon: IconDownload,
             variant: "primary",
             onPress: openExportPanel,

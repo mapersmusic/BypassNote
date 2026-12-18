@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 import type { BpnoteState } from "@/lib/codec";
-import { pickBpnoteFiles } from "@/lib/file-io";
+import { pickImportFiles } from "@/lib/file-io";
 
 import RootLayout from "../app/_layout";
 
@@ -39,15 +39,16 @@ jest.mock("@/lib/autosave", () => ({
 }));
 
 jest.mock("@/lib/file-io", () => ({
-  pickBpnoteFiles: jest.fn(),
+  pickImportFiles: jest.fn(),
   shareBpnote: jest.fn(),
+  shareJson: jest.fn(),
 }));
 
 jest.mock("../components/HexPanel", () => ({ HexPanel: () => null }));
 jest.mock("../components/ModulesPanel", () => ({ ModulesPanel: () => null }));
 jest.mock("../components/ExportPanel", () => ({ ExportPanel: () => null }));
 
-const pickMock = pickBpnoteFiles as jest.Mock;
+const pickMock = pickImportFiles as jest.Mock;
 
 describe("RootLayout — import", () => {
   beforeEach(() => {
@@ -68,7 +69,7 @@ describe("RootLayout — import", () => {
 
     // En dessous de 960 px, les actions sont repliées dans le menu burger.
     fireEvent.press(screen.getByLabelText("Ouvrir le menu"));
-    fireEvent.press(screen.getByText("Importer .bpnote"));
+    fireEvent.press(screen.getByText("Importer"));
 
     await waitFor(() => expect(pickMock).toHaveBeenCalledTimes(1));
     await waitFor(() =>

@@ -3,6 +3,8 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 import { COLLECTIONS, type CollectionId } from "@/constants/collections";
 import { encodedSize, formatBytes, type BpnoteState } from "@/lib/codec";
+import type { ExportFormat } from "@/lib/file-io";
+import { serializeJson, utf8ByteLength } from "@/lib/json-codec";
 import {
   countCollectionItems,
   countItems,
@@ -25,14 +27,24 @@ type Props = {
   onSelectAll: () => void;
   onSelectNone: () => void;
   onClose: () => void;
-  onExport: (name: string) => void;
+  onExport: (name: string, format: ExportFormat) => void;
 };
 
+/** Taille UTF-8 du JSON produit ; 0 si l'état n'est pas exportable en l'état. */
+function jsonSize(state: BpnoteState): number {
+  try {
+    return utf8ByteLength(serializeJson(state));
+  } catch {
+    return 0;
+  }
+}
+
 /**
- * Fenêtre « Exporter .bpnote ».
+ * Fenêtre « Exporter ».
  *
- * L'utilisateur coche les lignes à inclure, collection par collection ; la
- * taille affichée est celle du `.bpnote` filtré, pas celle de l'état complet.
+ * L'utilisateur coche les lignes à inclure, collection par collection, puis
+ * choisit le format `.bpnote` (protobuf binary) ou `.json` (standard d'échange).
+ * La taille affichée est celle du fichier filtré, pas celle de l'état complet.
  */
 export function ExportPanel({
   visible,
@@ -46,9 +58,11 @@ export function ExportPanel({
   onExport,
 }: Props) {
   const [filename, setFilename] = useState("export");
+  const [format, setFormat] = useState<ExportFormat>("bpnote");
   const totalItems = countItems(state);
   const selectedItems = countSelectedItems(state, selection);
-  const exportedSize = encodedSize(filterStateForExport(state, selection));
+  const filtered = filterStateForExport(state, selection);
+  const exportedSize = format === "json" ? jsonSize(filtered) : encodedSize(filtered);
   const canExport = selectedItems > 0;
 
   return (
@@ -56,7 +70,7 @@ export function ExportPanel({
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.panel} onPress={() => {}}>
           <View style={styles.head}>
-            <Text style={globalStyles.cardTitle}>Exporter .bpnote</Text>
+            <Text style={globalStyles.cardTitle}>Exporter</Text>
             <Pressable
               onPress={onClose}
               hitSlop={8}
@@ -167,6 +181,26 @@ export function ExportPanel({
             )}
           </ScrollView>
 
+          <Text style={styles.filenameLabel}>Format</Text>
+          <View style={styles.toolbar}>
+            {(["bpnote", "json"] as const).map((option) => (
+              <Pressable
+                key={option}
+                onPress={() => setFormat(option)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: format === option }}
+                accessibilityLabel={`Exporter au format .${option}`}
+                style={[styles.toolBtn, format === option && styles.toolBtnActive]}
+              >
+                <Text
+                  style={[styles.toolBtnText, format === option && styles.toolBtnTextActive]}
+                >
+                  .{option}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
           <Text style={styles.filenameLabel}>Nom du fichier</Text>
           <View style={styles.filenameField}>
             <TextInput
@@ -179,7 +213,7 @@ export function ExportPanel({
               autoCorrect={false}
               style={styles.filenameInput}
             />
-            <Text style={styles.filenameExtension}>.bpnote</Text>
+            <Text style={styles.filenameExtension}>.{format}</Text>
           </View>
 
           <View style={styles.foot}>
@@ -191,7 +225,7 @@ export function ExportPanel({
               <Text style={styles.btnText}>Annuler</Text>
             </Pressable>
             <Pressable
-              onPress={() => onExport(filename)}
+              onPress={() => onExport(filename, format)}
               disabled={!canExport}
               accessibilityRole="button"
               accessibilityState={{ disabled: !canExport }}
@@ -292,6 +326,12 @@ const styles = StyleSheet.create({
     fontFamily: fontFamily.sansMedium,
     fontSize: FontSize.micro,
     color: colors.textSecondary,
+  },
+  toolBtnActive: {
+    borderColor: colors.primary,
+  },
+  toolBtnTextActive: {
+    color: colors.primary,
   },
   spacer: {
     flex: 1,
