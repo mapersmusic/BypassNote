@@ -73,7 +73,7 @@ Tauri utilise le build web Expo (`dist/`) comme frontend.
 ### Prérequis
 
 - Rust 1.90 ou plus, installé avec `rustup`
-- Node.js 20 ou plus
+- Node.js 22 ou plus
 - Dépendances système : WebView2 (Windows), Xcode Command Line Tools (macOS), `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev` et `patchelf` (Linux)
 
 ### Développement

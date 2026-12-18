@@ -7,17 +7,29 @@ import { join } from "node:path";
  * Jest ou React Native Testing Library vers des versions incompatibles.
  */
 const MINIMUM_FIXED_VERSIONS: Record<string, string> = {
+  "cross-spawn": "7.1.2",
   "decode-uri-component": "0.5.1",
   "markdown-it": "14.3.3",
   "node-forge": "1.4.1",
   sharp: "0.35.5",
-  tar: "7.5.21",
   uuid: "11.1.1",
   zod: "4.6.6",
 };
 
+const MINIMUM_WS_VERSIONS: Record<string, string> = {
+  "react-native": "7.5.16",
+  "react-devtools-core": "7.5.16",
+  metro: "7.5.16",
+  "@react-native/dev-middleware": "7.5.16",
+  "@expo/cli": "8.23.4",
+  jsdom: "8.23.4",
+};
+
 type PackageJson = {
-  overrides?: Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  engines?: Record<string, string>;
+  overrides?: Record<string, string | Record<string, string>>;
   scripts?: Record<string, string>;
 };
 
@@ -52,13 +64,41 @@ describe("overrides de sécurité npm", () => {
     "épingle %s à une version corrigée (>= %s)",
     (name, minimum) => {
       const override = packageJson.overrides?.[name];
-      const version = parseVersion(override ?? "");
+      const version = parseVersion(typeof override === "string" ? override : "");
 
       expect(override).toBeDefined();
       expect(version).toHaveLength(3);
       expect(compareVersions(version, parseVersion(minimum))).toBeGreaterThanOrEqual(0);
     },
   );
+
+  it("met à jour Capacitor pour tar corrigé sans override tar", () => {
+    const cliVersion = packageJson.dependencies?.["@capacitor/cli"] ?? "";
+    const assetsVersion = packageJson.devDependencies?.["@capacitor/assets"] ?? "";
+
+    expect(
+      compareVersions(parseVersion(cliVersion), parseVersion("8.7.1")),
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      compareVersions(parseVersion(assetsVersion), parseVersion("4.0.0")),
+    ).toBeGreaterThanOrEqual(0);
+    expect(packageJson.overrides?.tar).toBeUndefined();
+    expect(packageJson.engines?.node).toBe(">=22");
+  });
+
+  it("épingle ws dans chaque famille de dépendants", () => {
+    for (const [parent, minimum] of Object.entries(MINIMUM_WS_VERSIONS)) {
+      const parentOverride = packageJson.overrides?.[parent];
+      const override =
+        typeof parentOverride === "object" && parentOverride !== null
+          ? parentOverride.ws
+          : undefined;
+      const version = parseVersion(override ?? "");
+
+      expect(override).toBeDefined();
+      expect(compareVersions(version, parseVersion(minimum))).toBeGreaterThanOrEqual(0);
+    }
+  });
 
   it("configure un audit bloquant les vulnérabilités élevées et critiques", () => {
     const audit = packageJson.scripts?.audit ?? "";

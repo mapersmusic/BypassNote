@@ -2,7 +2,6 @@ import { usePathname } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Alert,
-  Linking,
   Modal,
   Platform,
   Pressable,
@@ -15,6 +14,7 @@ import {
 import { IconBolt, IconTrash, IconUpload } from "@/components/icons";
 import { ModuleView } from "@/components/ModuleView";
 import { COLLECTIONS, type CollectionId } from "@/constants/collections";
+import { openExternal } from "@/lib/external-links";
 import { shareCsv } from "@/lib/file-io";
 import {
   buildCollectionCsv,
@@ -164,7 +164,7 @@ export function ModulesPanel() {
         setRunning(null);
         break;
       case "open":
-        Linking.openURL(message.url).catch(() => {});
+        void openExternal(message.url).catch(() => {});
         break;
       case "message":
         Alert.alert("Module", message.message);
