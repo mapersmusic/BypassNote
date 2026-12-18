@@ -16,6 +16,7 @@ import {
 import type { AutosaveState } from "@/hooks/use-autosave";
 import { useIsWide } from "@/hooks/use-breakpoint";
 import {
+  IconClipboard,
   IconDownload,
   IconMenu2,
   IconMusicBolt,
@@ -53,6 +54,7 @@ export type NavbarAction = {
 export const DEFAULT_ACTIONS: NavbarAction[] = [
   { key: "hex", label: "Hex", icon: IconTerminal2 },
   { key: "import", label: "Importer", icon: IconUpload },
+  { key: "paste-json", label: "Coller JSON", icon: IconClipboard },
   { key: "modules", label: "Modules", icon: IconShape },
   { key: "export", label: "Exporter", icon: IconDownload, variant: "primary" },
 ];

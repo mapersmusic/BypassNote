@@ -15,6 +15,7 @@ import { Alert, Platform, StyleSheet, View } from "react-native";
 import { ExportPanel } from "../components/ExportPanel";
 import { HexPanel } from "../components/HexPanel";
 import {
+  IconClipboard,
   IconDownload,
   IconShape,
   IconTerminal2,
@@ -75,6 +76,7 @@ function Shell() {
     openExport,
     closeExport,
     importFiles,
+    importJsonFromClipboard,
     exportFile,
     resetWorkspace,
   } = useBpnote();
@@ -151,6 +153,12 @@ function Shell() {
             label: "Importer",
             icon: IconUpload,
             onPress: importFiles,
+          },
+          {
+            key: "paste-json",
+            label: "Coller JSON",
+            icon: IconClipboard,
+            onPress: importJsonFromClipboard,
           },
           {
             key: "modules",

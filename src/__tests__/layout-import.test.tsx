@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import * as Clipboard from "expo-clipboard";
 
 import type { BpnoteState } from "@/lib/codec";
 import { pickImportFiles } from "@/lib/file-io";
@@ -44,16 +45,22 @@ jest.mock("@/lib/file-io", () => ({
   shareJson: jest.fn(),
 }));
 
+jest.mock("expo-clipboard", () => ({
+  getStringAsync: jest.fn(),
+}));
+
 jest.mock("../components/HexPanel", () => ({ HexPanel: () => null }));
 jest.mock("../components/ModulesPanel", () => ({ ModulesPanel: () => null }));
 jest.mock("../components/ExportPanel", () => ({ ExportPanel: () => null }));
 
 const pickMock = pickImportFiles as jest.Mock;
+const clipboardMock = Clipboard.getStringAsync as jest.Mock;
 
 describe("RootLayout — import", () => {
   beforeEach(() => {
     pickMock.mockReset();
     pickMock.mockResolvedValue({ files: [], merged: EMPTY_STATE });
+    clipboardMock.mockReset();
   });
 
   it("déclenche l'import depuis le bouton de la barre d'actions", async () => {
@@ -74,6 +81,22 @@ describe("RootLayout — import", () => {
     await waitFor(() => expect(pickMock).toHaveBeenCalledTimes(1));
     await waitFor(() =>
       expect(screen.getByText("Importé : import.bpnote")).toBeTruthy(),
+    );
+  });
+
+  it("importe le JSON du presse-papiers depuis la barre d'actions", async () => {
+    clipboardMock.mockResolvedValue(
+      JSON.stringify({ tricks: [{ id: 1, description: "Trick copié" }] }),
+    );
+
+    render(<RootLayout />);
+
+    fireEvent.press(screen.getByLabelText("Ouvrir le menu"));
+    fireEvent.press(screen.getByText("Coller JSON"));
+
+    await waitFor(() => expect(clipboardMock).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByText("JSON importé du presse-papiers.")).toBeTruthy(),
     );
   });
 });

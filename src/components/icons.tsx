@@ -8,7 +8,7 @@ import Svg, { Path, type SvgProps } from "react-native-svg";
  * dès qu'un seul fichier est absent de `node_modules`. Les tracés ci-dessous
  * proviennent des icônes Tabler (MIT) et rendent à l'identique.
  *
- * Icônes utilisées : music-bolt, menu-2, x, terminal-2, upload, shape, download,
+ * Icônes utilisées : music-bolt, menu-2, x, terminal-2, upload, clipboard, shape, download,
  * bolt, music, wave-sine, microphone, link, tags.
  */
 
@@ -90,6 +90,15 @@ export const IconUpload = makeIcon(
     { d: "M12 4l0 12" },
   ],
   "IconUpload",
+);
+
+/** `ti ti-clipboard` — action « Coller JSON ». */
+export const IconClipboard = makeIcon(
+  [
+    { d: "M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2" },
+    { d: "M9 3a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v0a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2v0" },
+  ],
+  "IconClipboard",
 );
 
 /** `ti ti-shape` — action « Modules ». */

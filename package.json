@@ -38,6 +38,7 @@
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-opener": "2.7.3",
     "expo": "~55.0.31",
+    "expo-clipboard": "~55.0.17",
     "expo-constants": "~55.0.17",
     "expo-device": "~55.0.21",
     "expo-document-picker": "~55.0.17",

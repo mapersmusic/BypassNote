@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import * as Clipboard from "expo-clipboard";
 import type { ReactNode } from "react";
 
 import { clearAutosave, loadAutosave, saveAutosave } from "@/lib/autosave";
@@ -20,12 +21,17 @@ jest.mock("@/lib/file-io", () => ({
   shareJson: jest.fn(),
 }));
 
+jest.mock("expo-clipboard", () => ({
+  getStringAsync: jest.fn(),
+}));
+
 const clearMock = clearAutosave as jest.Mock;
 const loadMock = loadAutosave as jest.Mock;
 const saveMock = saveAutosave as jest.Mock;
 const pickMock = pickImportFiles as jest.Mock;
 const shareMock = shareBpnote as jest.Mock;
 const shareJsonMock = shareJson as jest.Mock;
+const clipboardMock = Clipboard.getStringAsync as jest.Mock;
 
 const EMPTY_STATE: BpnoteState = {
   version: { major: 0, minor: 1 },
@@ -55,6 +61,7 @@ beforeEach(() => {
   shareMock.mockResolvedValue("file:///cache/mon-export.bpnote");
   shareJsonMock.mockReset();
   shareJsonMock.mockResolvedValue("file:///cache/mon-export.json");
+  clipboardMock.mockReset();
 });
 
 describe("BpnoteProvider — réinitialisation", () => {
@@ -213,6 +220,92 @@ describe("BpnoteProvider — import", () => {
         kind: "error",
         message: "Erreur d'export : source #1 : tonalité absente",
       });
+    });
+  });
+});
+
+describe("BpnoteProvider — import du presse-papiers", () => {
+  it("fusionne le JSON copié et affiche une confirmation", async () => {
+    const { result } = renderHook(() => useBpnote(), { wrapper });
+
+    await waitFor(() => expect(result.current.autosave.status).not.toBe("loading"));
+
+    act(() => {
+      result.current.addItem("tricks", { description: "Trick local" });
+    });
+
+    clipboardMock.mockResolvedValue(
+      JSON.stringify({
+        tricks: [{ id: 10, description: "Trick copié" }],
+        sources: [{ id: 5, type: "YOUTUBE", data: "abc", key: null, bpm: 120 }],
+      }),
+    );
+
+    await act(async () => {
+      await result.current.importJsonFromClipboard();
+    });
+
+    expect(clipboardMock).toHaveBeenCalledTimes(1);
+    expect(result.current.state.tricks).toEqual([
+      { id: 1, description: "Trick local" },
+      { id: 10, description: "Trick copié" },
+    ]);
+    expect(result.current.state.sources[0].key).toBeNull();
+    expect(result.current.status).toEqual({
+      kind: "info",
+      message: "JSON importé du presse-papiers.",
+    });
+  });
+
+  it("signale un presse-papiers vide", async () => {
+    const { result } = renderHook(() => useBpnote(), { wrapper });
+
+    await waitFor(() => expect(result.current.autosave.status).not.toBe("loading"));
+
+    clipboardMock.mockResolvedValue("   ");
+
+    await act(async () => {
+      await result.current.importJsonFromClipboard();
+    });
+
+    expect(result.current.state.tricks).toHaveLength(0);
+    expect(result.current.status).toEqual({
+      kind: "error",
+      message: "Erreur d'import : le presse-papiers est vide.",
+    });
+  });
+
+  it("signale un JSON invalide", async () => {
+    const { result } = renderHook(() => useBpnote(), { wrapper });
+
+    await waitFor(() => expect(result.current.autosave.status).not.toBe("loading"));
+
+    clipboardMock.mockResolvedValue("{ pas du json");
+
+    await act(async () => {
+      await result.current.importJsonFromClipboard();
+    });
+
+    expect(result.current.status).toEqual({
+      kind: "error",
+      message: expect.stringContaining("texte illisible"),
+    });
+  });
+
+  it("signale une lecture du presse-papiers impossible", async () => {
+    const { result } = renderHook(() => useBpnote(), { wrapper });
+
+    await waitFor(() => expect(result.current.autosave.status).not.toBe("loading"));
+
+    clipboardMock.mockRejectedValue(new Error("permission refusée"));
+
+    await act(async () => {
+      await result.current.importJsonFromClipboard();
+    });
+
+    expect(result.current.status).toEqual({
+      kind: "error",
+      message: "Erreur d'import : permission refusée",
     });
   });
 });

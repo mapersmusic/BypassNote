@@ -1,3 +1,4 @@
+import * as Clipboard from "expo-clipboard";
 import {
   createContext,
   useCallback,
@@ -15,6 +16,7 @@ import {
   type BpnoteState,
 } from "@/lib/codec";
 import { pickImportFiles, shareBpnote, shareJson, type ExportFormat } from "@/lib/file-io";
+import { parseJson } from "@/lib/json-codec";
 import { filterStateForExport, type ExportSelection } from "@/lib/export-selection";
 
 /**
@@ -29,6 +31,19 @@ import { filterStateForExport, type ExportSelection } from "@/lib/export-selecti
 /** `nextId()` côté web : 1 si la collection est vide. */
 function nextId(items: { id?: number }[]): number {
   return items.length ? Math.max(...items.map((item) => item.id ?? 0)) + 1 : 1;
+}
+
+/** Fusionne les collections importées avec l'état courant (identifiants conservés). */
+function mergeCollections(previous: BpnoteState, imported: BpnoteState): BpnoteState {
+  return {
+    ...previous,
+    tricks: [...previous.tricks, ...imported.tricks],
+    musicGenres: [...previous.musicGenres, ...imported.musicGenres],
+    musicParts: [...previous.musicParts, ...imported.musicParts],
+    artists: [...previous.artists, ...imported.artists],
+    sources: [...previous.sources, ...imported.sources],
+    trickMetadatas: [...previous.trickMetadatas, ...imported.trickMetadatas],
+  };
 }
 
 const EMPTY: BpnoteState = {  version: STANDARD_VERSION,
@@ -67,6 +82,8 @@ type Store = {
   dismissStatus: () => void;
   /** Importe et fusionne les fichiers `.bpnote` / `.json` choisis. */
   importFiles: () => Promise<void>;
+  /** Importe le JSON du presse-papiers et le fusionne à l'état courant. */
+  importJsonFromClipboard: () => Promise<void>;
   /** Exporte l'état filtré par la sélection (tout l'état par défaut). */
   exportFile: (selection?: ExportSelection, name?: string, format?: ExportFormat) => Promise<void>;
   /** Vide l'état et supprime le brouillon de sauvegarde automatique. */
@@ -128,21 +145,33 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      setState((previous) => ({
-        ...previous,
-        tricks: [...previous.tricks, ...merged.tricks],
-        musicGenres: [...previous.musicGenres, ...merged.musicGenres],
-        musicParts: [...previous.musicParts, ...merged.musicParts],
-        artists: [...previous.artists, ...merged.artists],
-        sources: [...previous.sources, ...merged.sources],
-        trickMetadatas: [...previous.trickMetadatas, ...merged.trickMetadatas],
-      }));
+      setState((previous) => mergeCollections(previous, merged));
       setFiles((previous) => [...previous, ...files]);
       setStatus({ kind: "info", message: `Importé : ${files.join(", ")}` });
     } catch (error) {
       setStatus({ kind: "error", message: `Erreur d'import : ${(error as Error).message}` });
     }
   }, [state]);
+
+  const importJsonFromClipboard = useCallback(async () => {
+    try {
+      const text = await Clipboard.getStringAsync();
+
+      if (!text.trim()) {
+        setStatus({ kind: "error", message: "Erreur d'import : le presse-papiers est vide." });
+        return;
+      }
+
+      // Parse avant setState : une erreur doit être catchée, pas surgir
+      // pendant le rendu de la mise à jour d'état.
+      const imported = parseJson(text);
+
+      setState((previous) => mergeCollections(previous, imported));
+      setStatus({ kind: "info", message: "JSON importé du presse-papiers." });
+    } catch (error) {
+      setStatus({ kind: "error", message: `Erreur d'import : ${(error as Error).message}` });
+    }
+  }, []);
 
   const exportFile = useCallback(async (selection?: ExportSelection, name?: string, format: ExportFormat = "bpnote") => {
     try {
@@ -227,6 +256,7 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
       closeExport,
       dismissStatus,
       importFiles,
+      importJsonFromClipboard,
       exportFile,
       resetWorkspace,
       addItem,
@@ -250,6 +280,7 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
       closeExport,
       dismissStatus,
       importFiles,
+      importJsonFromClipboard,
       exportFile,
       resetWorkspace,
       addItem,
