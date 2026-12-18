@@ -12,7 +12,6 @@ const MINIMUM_FIXED_VERSIONS: Record<string, string> = {
   "markdown-it": "14.3.3",
   "node-forge": "1.4.1",
   sharp: "0.35.5",
-  tar: "7.5.21",
   uuid: "11.1.1",
   zod: "4.6.6",
 };
@@ -27,6 +26,9 @@ const MINIMUM_WS_VERSIONS: Record<string, string> = {
 };
 
 type PackageJson = {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  engines?: Record<string, string>;
   overrides?: Record<string, string | Record<string, string>>;
   scripts?: Record<string, string>;
 };
@@ -69,6 +71,20 @@ describe("overrides de sécurité npm", () => {
       expect(compareVersions(version, parseVersion(minimum))).toBeGreaterThanOrEqual(0);
     },
   );
+
+  it("met à jour Capacitor pour tar corrigé sans override tar", () => {
+    const cliVersion = packageJson.dependencies?.["@capacitor/cli"] ?? "";
+    const assetsVersion = packageJson.devDependencies?.["@capacitor/assets"] ?? "";
+
+    expect(
+      compareVersions(parseVersion(cliVersion), parseVersion("8.7.1")),
+    ).toBeGreaterThanOrEqual(0);
+    expect(
+      compareVersions(parseVersion(assetsVersion), parseVersion("4.0.0")),
+    ).toBeGreaterThanOrEqual(0);
+    expect(packageJson.overrides?.tar).toBeUndefined();
+    expect(packageJson.engines?.node).toBe(">=22");
+  });
 
   it("épingle ws dans chaque famille de dépendants", () => {
     for (const [parent, minimum] of Object.entries(MINIMUM_WS_VERSIONS)) {
