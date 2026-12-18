@@ -1,4 +1,3 @@
-import * as Clipboard from "expo-clipboard";
 import {
   createContext,
   useCallback,
@@ -16,6 +15,7 @@ import {
   type BpnoteState,
 } from "@/lib/codec";
 import { pickImportFiles, shareBpnote, shareJson, type ExportFormat } from "@/lib/file-io";
+import { readClipboardText } from "@/lib/clipboard";
 import { parseJson } from "@/lib/json-codec";
 import { filterStateForExport, type ExportSelection } from "@/lib/export-selection";
 
@@ -155,7 +155,7 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
 
   const importJsonFromClipboard = useCallback(async () => {
     try {
-      const text = await Clipboard.getStringAsync();
+      const text = await readClipboardText();
 
       if (!text.trim()) {
         setStatus({ kind: "error", message: "Erreur d'import : le presse-papiers est vide." });

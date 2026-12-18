@@ -1,8 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import * as Clipboard from "expo-clipboard";
 import type { ReactNode } from "react";
 
 import { clearAutosave, loadAutosave, saveAutosave } from "@/lib/autosave";
+import { readClipboardText } from "@/lib/clipboard";
 import type { BpnoteState } from "@/lib/codec";
 import { pickImportFiles, shareBpnote, shareJson } from "@/lib/file-io";
 
@@ -21,8 +21,8 @@ jest.mock("@/lib/file-io", () => ({
   shareJson: jest.fn(),
 }));
 
-jest.mock("expo-clipboard", () => ({
-  getStringAsync: jest.fn(),
+jest.mock("@/lib/clipboard", () => ({
+  readClipboardText: jest.fn(),
 }));
 
 const clearMock = clearAutosave as jest.Mock;
@@ -31,7 +31,7 @@ const saveMock = saveAutosave as jest.Mock;
 const pickMock = pickImportFiles as jest.Mock;
 const shareMock = shareBpnote as jest.Mock;
 const shareJsonMock = shareJson as jest.Mock;
-const clipboardMock = Clipboard.getStringAsync as jest.Mock;
+const clipboardMock = readClipboardText as jest.Mock;
 
 const EMPTY_STATE: BpnoteState = {
   version: { major: 0, minor: 1 },

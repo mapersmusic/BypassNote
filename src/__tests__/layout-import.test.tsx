@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
-import * as Clipboard from "expo-clipboard";
 
+import { readClipboardText } from "@/lib/clipboard";
 import type { BpnoteState } from "@/lib/codec";
 import { pickImportFiles } from "@/lib/file-io";
 
@@ -45,8 +45,8 @@ jest.mock("@/lib/file-io", () => ({
   shareJson: jest.fn(),
 }));
 
-jest.mock("expo-clipboard", () => ({
-  getStringAsync: jest.fn(),
+jest.mock("@/lib/clipboard", () => ({
+  readClipboardText: jest.fn(),
 }));
 
 jest.mock("../components/HexPanel", () => ({ HexPanel: () => null }));
@@ -54,7 +54,7 @@ jest.mock("../components/ModulesPanel", () => ({ ModulesPanel: () => null }));
 jest.mock("../components/ExportPanel", () => ({ ExportPanel: () => null }));
 
 const pickMock = pickImportFiles as jest.Mock;
-const clipboardMock = Clipboard.getStringAsync as jest.Mock;
+const clipboardMock = readClipboardText as jest.Mock;
 
 describe("RootLayout — import", () => {
   beforeEach(() => {
