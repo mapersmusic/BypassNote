@@ -14,8 +14,8 @@ import { Alert, Platform, StyleSheet, View } from "react-native";
 
 import { ExportPanel } from "../components/ExportPanel";
 import { HexPanel } from "../components/HexPanel";
+import { ImportPanel } from "../components/ImportPanel";
 import {
-  IconClipboard,
   IconDownload,
   IconShape,
   IconTerminal2,
@@ -86,6 +86,7 @@ function Shell() {
   const [exportSelection, setExportSelection] = useState<ExportSelection>(() =>
     createExportSelection(state),
   );
+  const [importOpen, setImportOpen] = useState(false);
 
   const openExportPanel = () => {
     setExportSelection(createExportSelection(state));
@@ -152,13 +153,7 @@ function Shell() {
             key: "import",
             label: "Importer",
             icon: IconUpload,
-            onPress: importFiles,
-          },
-          {
-            key: "paste-json",
-            label: "Coller JSON",
-            icon: IconClipboard,
-            onPress: importJsonFromClipboard,
+            onPress: () => setImportOpen(true),
           },
           {
             key: "modules",
@@ -209,6 +204,19 @@ function Shell() {
       </View>
 
       <ModulesPanel />
+
+      <ImportPanel
+        visible={importOpen}
+        onPickFiles={() => {
+          setImportOpen(false);
+          void importFiles();
+        }}
+        onPasteJson={() => {
+          setImportOpen(false);
+          void importJsonFromClipboard();
+        }}
+        onClose={() => setImportOpen(false)}
+      />
 
       <ExportPanel
         visible={exportOpen}

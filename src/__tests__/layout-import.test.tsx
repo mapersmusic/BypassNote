@@ -77,6 +77,7 @@ describe("RootLayout — import", () => {
     // En dessous de 960 px, les actions sont repliées dans le menu burger.
     fireEvent.press(screen.getByLabelText("Ouvrir le menu"));
     fireEvent.press(screen.getByText("Importer"));
+    fireEvent.press(screen.getByText("Importer des fichiers…"));
 
     await waitFor(() => expect(pickMock).toHaveBeenCalledTimes(1));
     await waitFor(() =>
@@ -84,7 +85,7 @@ describe("RootLayout — import", () => {
     );
   });
 
-  it("importe le JSON du presse-papiers depuis la barre d'actions", async () => {
+  it("importe le JSON du presse-papiers depuis le menu Importer", async () => {
     clipboardMock.mockResolvedValue(
       JSON.stringify({ tricks: [{ id: 1, description: "Trick copié" }] }),
     );
@@ -92,7 +93,8 @@ describe("RootLayout — import", () => {
     render(<RootLayout />);
 
     fireEvent.press(screen.getByLabelText("Ouvrir le menu"));
-    fireEvent.press(screen.getByText("Coller JSON"));
+    fireEvent.press(screen.getByText("Importer"));
+    fireEvent.press(screen.getByText("Coller du JSON"));
 
     await waitFor(() => expect(clipboardMock).toHaveBeenCalledTimes(1));
     await waitFor(() =>
