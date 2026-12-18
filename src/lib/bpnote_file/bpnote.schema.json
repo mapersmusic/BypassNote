@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdn.jsdelivr.net/gh/mapersmusic/BypassNote@main/src/lib/bpnote_file/bpnote.schema.json",
+  "title": "bpnote-json",
+  "description": "Standard JSON d'échange BypassNote — miroir du mapping JSON officiel du protobuf BPNoteFile (src/lib/bpnote_pb.json). Mêmes noms de champs, enums en noms texte. Un fichier d'instance déclare en tête : \"$schema\": \"https://cdn.jsdelivr.net/gh/mapersmusic/BypassNote@main/src/lib/bpnote_file/bpnote.schema.json\".",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string", "description": "Déclaration du schéma (en-tête du fichier d'instance)." },
+    "version": { "$ref": "#/$defs/Version" },
+    "author": { "type": "string" },
+    "tricks": { "type": "array", "items": { "$ref": "#/$defs/Trick" } },
+    "musicGenres": { "type": "array", "items": { "$ref": "#/$defs/NamedEntity" } },
+    "musicParts": { "type": "array", "items": { "$ref": "#/$defs/NamedEntity" } },
+    "artists": { "type": "array", "items": { "$ref": "#/$defs/Artist" } },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/Source" } },
+    "trickMetadatas": { "type": "array", "items": { "$ref": "#/$defs/TrickMetadata" } }
+  },
+  "$defs": {
+    "Version": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "major": { "type": "integer", "minimum": 0 },
+        "minor": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "NamedEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 0 },
+        "name": { "type": "string" }
+      }
+    },
+    "Artist": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "name": { "type": "string" }
+      }
+    },
+    "Tonic": {
+      "enum": [
+        "TONIC_C", "TONIC_C_SHARP", "TONIC_D_FLAT", "TONIC_D", "TONIC_D_SHARP",
+        "TONIC_E_FLAT", "TONIC_E", "TONIC_F", "TONIC_F_SHARP", "TONIC_G_FLAT",
+        "TONIC_G", "TONIC_G_SHARP", "TONIC_A_FLAT", "TONIC_A", "TONIC_A_SHARP",
+        "TONIC_B_FLAT", "TONIC_B"
+      ]
+    },
+    "Mode": {
+      "enum": [
+        "MODE_MAJOR", "MODE_DORIAN", "MODE_PHRYGIAN", "MODE_LYDIAN",
+        "MODE_MIXOLYDIAN", "MODE_AEOLIAN", "MODE_LOCRIAN", "MODE_MELODIC_MINOR",
+        "MODE_DORIAN_FLAT2", "MODE_LYDIAN_AUGMENTED", "MODE_LYDIAN_FLAT7",
+        "MODE_MIXOLYDIAN_FLAT6", "MODE_LOCRIAN_NATURAL2", "MODE_ALTERED",
+        "MODE_HARMONIC_MINOR", "MODE_PHRYGIAN_DOMINANT", "MODE_LYDIAN_SHARP2",
+        "MODE_ULTRA_LOCRIAN", "MODE_HARMONIC_MAJOR", "MODE_DORIAN_FLAT5",
+        "MODE_PHRYGIAN_FLAT4", "MODE_LYDIAN_FLAT3", "MODE_MIXOLYDIAN_FLAT2",
+        "MODE_LYDIAN_AUGMENTED_SHARP2", "MODE_LOCRIAN_FLAT7", "MODE_WHOLE_TONE",
+        "MODE_DIMINISHED_TONE_SEMI", "MODE_DIMINISHED_SEMI_TONE",
+        "MODE_HUNGARIAN_MINOR", "MODE_HUNGARIAN_MAJOR", "MODE_HIJAZ",
+        "MODE_DOUBLE_HARMONIC", "MODE_HIRAJOSHI", "MODE_PELOG", "MODE_PROMETHEUS",
+        "MODE_ENIGMATIC", "MODE_NEAPOLITAN_MINOR", "MODE_NEAPOLITAN_MAJOR",
+        "MODE_ORIENTAL"
+      ],
+      "description": "39 modes du protobuf — le mineur = MODE_AEOLIAN."
+    },
+    "Key": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tonic", "mode"],
+      "properties": {
+        "tonic": { "$ref": "#/$defs/Tonic" },
+        "mode": { "$ref": "#/$defs/Mode" }
+      }
+    },
+    "SourceType": { "enum": ["URL", "YOUTUBE", "YOUTUBE_MUSIC"] },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "data", "key", "bpm"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "type": { "$ref": "#/$defs/SourceType" },
+        "data": { "type": "string", "description": "URL de la source (vidéo, piste…)." },
+        "title": { "type": "string" },
+        "key": { "$ref": "#/$defs/Key" },
+        "bpm": { "type": "integer", "minimum": 0, "description": "À ressaisir à la main si l'API se trompe — à vérifier au piano." }
+      }
+    },
+    "Trick": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description"],
+      "properties": {
+        "id": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "description": { "type": "string" }
+      }
+    },
+    "TrickMetadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trickId"],
+      "properties": {
+        "trickId": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "musicGenreId": { "type": "integer", "minimum": 0 },
+        "musicPartId": { "type": "integer", "minimum": 0 },
+        "artistId": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "sourceId": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+        "timestamp": { "type": "integer", "description": "Timecode du transcript MCP, en secondes." }
+      }
+    }
+  }
+}
