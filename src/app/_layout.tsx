@@ -14,6 +14,7 @@ import { Alert, Platform, StyleSheet, View } from "react-native";
 
 import { ExportPanel } from "../components/ExportPanel";
 import { HexPanel } from "../components/HexPanel";
+import { ImportPanel } from "../components/ImportPanel";
 import {
   IconDownload,
   IconShape,
@@ -74,8 +75,9 @@ function Shell() {
     openModules,
     openExport,
     closeExport,
-    importBpnote,
-    exportBpnote,
+    importFiles,
+    importJsonFromClipboard,
+    exportFile,
     resetWorkspace,
   } = useBpnote();
 
@@ -84,6 +86,7 @@ function Shell() {
   const [exportSelection, setExportSelection] = useState<ExportSelection>(() =>
     createExportSelection(state),
   );
+  const [importOpen, setImportOpen] = useState(false);
 
   const openExportPanel = () => {
     setExportSelection(createExportSelection(state));
@@ -105,8 +108,8 @@ function Shell() {
     );
   };
 
-  const runExport = (name: string) => {
-    void exportBpnote(exportSelection, name);
+  const runExport = (name: string, format: "bpnote" | "json") => {
+    void exportFile(exportSelection, name, format);
     closeExport();
   };
 
@@ -148,9 +151,9 @@ function Shell() {
           { key: "hex", label: "Hex", icon: IconTerminal2, onPress: toggleHex },
           {
             key: "import",
-            label: "Importer .bpnote",
+            label: "Importer",
             icon: IconUpload,
-            onPress: importBpnote,
+            onPress: () => setImportOpen(true),
           },
           {
             key: "modules",
@@ -166,7 +169,7 @@ function Shell() {
           },
           {
             key: "export",
-            label: "Exporter .bpnote",
+            label: "Exporter",
             icon: IconDownload,
             variant: "primary",
             onPress: openExportPanel,
@@ -201,6 +204,19 @@ function Shell() {
       </View>
 
       <ModulesPanel />
+
+      <ImportPanel
+        visible={importOpen}
+        onPickFiles={() => {
+          setImportOpen(false);
+          void importFiles();
+        }}
+        onPasteJson={() => {
+          setImportOpen(false);
+          void importJsonFromClipboard();
+        }}
+        onClose={() => setImportOpen(false)}
+      />
 
       <ExportPanel
         visible={exportOpen}

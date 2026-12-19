@@ -4,9 +4,11 @@ import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 
 import { decode, encode, STANDARD_VERSION, type BpnoteState } from "./codec";
+import { parseJson, serializeJson } from "./json-codec";
 
 /**
- * Import / export des fichiers `.bpnote` pour React Native.
+ * Import / export des fichiers `.bpnote` (protobuf binary) et `.json`
+ * (standard JSON d'échange, voir `json-codec.ts`) pour React Native.
  *
  * Remplace `bpnote-file-io.js` (version web) qui passait par les plugins
  * Capacitor (`window.capacitorFilesystemPluginCapacitor`) ou le DOM
@@ -17,6 +19,10 @@ import { decode, encode, STANDARD_VERSION, type BpnoteState } from "./codec";
  */
 
 export const FILE_EXTENSION = ".bpnote";
+export const JSON_FILE_EXTENSION = ".json";
+
+/** Formats de fichier exportables depuis le panneau d'export. */
+export type ExportFormat = "bpnote" | "json";
 
 function sanitize(name: string): string {
   return name.replace(/[^\w.\-]+/g, "_").replace(/^_+|_+$/g, "") || "export";
@@ -34,6 +40,16 @@ async function readBytes(uri: string): Promise<Uint8Array> {
   }
 
   return new File(uri).bytes();
+}
+
+/** Lit un fichier texte, que l'on soit sur web ou natif. */
+async function readText(uri: string): Promise<string> {
+  if (isWeb()) {
+    const response = await fetch(uri);
+    return response.text();
+  }
+
+  return new File(uri).text();
 }
 
 /** Écrit un fichier et le partage ; sur web, déclenche un téléchargement. */
@@ -81,8 +97,18 @@ async function writeAndShare(
   return file.uri;
 }
 
-/** Ouvre le sélecteur et fusionne les `.bpnote` choisis dans `current`. */
-export async function pickBpnoteFiles(
+/** Ajoute les collections décodées aux collections fusionnées. */
+function mergeState(merged: BpnoteState, decoded: BpnoteState): void {
+  merged.tricks.push(...decoded.tricks);
+  merged.musicGenres.push(...decoded.musicGenres);
+  merged.musicParts.push(...decoded.musicParts);
+  merged.artists.push(...decoded.artists);
+  merged.sources.push(...decoded.sources);
+  merged.trickMetadatas.push(...decoded.trickMetadatas);
+}
+
+/** Ouvre le sélecteur et fusionne les `.bpnote` / `.json` choisis dans `current`. */
+export async function pickImportFiles(
   current: BpnoteState,
 ): Promise<{ files: string[]; merged: BpnoteState }> {
   const result = await DocumentPicker.getDocumentAsync({
@@ -109,24 +135,24 @@ export async function pickBpnoteFiles(
   const files: string[] = [];
 
   for (const asset of result.assets) {
-    if (!asset.name.endsWith(FILE_EXTENSION)) {
+    let decoded: BpnoteState;
+
+    if (asset.name.endsWith(FILE_EXTENSION)) {
+      decoded = decode(await readBytes(asset.uri));
+    } else if (asset.name.endsWith(JSON_FILE_EXTENSION)) {
+      decoded = parseJson(await readText(asset.uri));
+    } else {
       continue;
     }
 
-    const decoded = decode(await readBytes(asset.uri));
-
-    merged.tricks.push(...decoded.tricks);
-    merged.musicGenres.push(...decoded.musicGenres);
-    merged.musicParts.push(...decoded.musicParts);
-    merged.artists.push(...decoded.artists);
-    merged.sources.push(...decoded.sources);
-    merged.trickMetadatas.push(...decoded.trickMetadatas);
-
+    mergeState(merged, decoded);
     files.push(asset.name);
   }
 
   if (files.length === 0) {
-    throw new Error(`Aucun fichier ${FILE_EXTENSION} dans la sélection.`);
+    throw new Error(
+      `Aucun fichier ${FILE_EXTENSION} ou ${JSON_FILE_EXTENSION} dans la sélection.`,
+    );
   }
 
   return { files, merged };
@@ -135,6 +161,15 @@ export async function pickBpnoteFiles(
 /** Encode l'état puis l'exporte. Retourne l'URI / l'URL du fichier produit. */
 export async function shareBpnote(state: BpnoteState, name = "export"): Promise<string> {
   return writeAndShare(encode(state), `${sanitize(name)}${FILE_EXTENSION}`);
+}
+
+/** Sérialise l'état en JSON d'échange puis l'exporte. */
+export async function shareJson(state: BpnoteState, name = "export"): Promise<string> {
+  return writeAndShare(serializeJson(state), `${sanitize(name)}${JSON_FILE_EXTENSION}`, {
+    mimeType: "application/json",
+    uti: "public.json",
+    webType: "application/json",
+  });
 }
 
 /** Écrit un CSV et le partage ; sur web, déclenche un téléchargement. */

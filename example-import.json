@@ -1,0 +1,26 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/gh/mapersmusic/BypassNote@main/src/lib/bpnote_file/bpnote.schema.json",
+  "version": { "major": 0, "minor": 3 },
+  "author": "BypassNote",
+  "artists": [{ "id": 1, "name": "Producteur Exemple" }],
+  "musicGenres": [{ "id": 1, "name": "Drum & Bass" }],
+  "musicParts": [{ "id": 1, "name": "Intro" }],
+  "sources": [
+    {
+      "id": 1,
+      "type": "YOUTUBE",
+      "data": "https://youtu.be/dQw4w9WgXcQ",
+      "title": "Le breakdown",
+      "key": { "tonic": "TONIC_A", "mode": "MODE_AEOLIAN" },
+      "bpm": 128
+    }
+  ],
+  "tricks": [
+    { "id": 1, "description": "Rewind le breakdown au bon moment" },
+    { "id": 2, "description": "Layer avec une ligne de basse" }
+  ],
+  "trickMetadatas": [
+    { "trickId": 1, "artistId": 1, "sourceId": 1, "timestamp": 42 },
+    { "trickId": 2, "musicGenreId": 1, "musicPartId": 1, "sourceId": 1, "timestamp": 87 }
+  ]
+}

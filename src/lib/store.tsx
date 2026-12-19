@@ -14,7 +14,9 @@ import {
   STANDARD_VERSION,
   type BpnoteState,
 } from "@/lib/codec";
-import { pickBpnoteFiles, shareBpnote } from "@/lib/file-io";
+import { pickImportFiles, shareBpnote, shareJson, type ExportFormat } from "@/lib/file-io";
+import { readClipboardText } from "@/lib/clipboard";
+import { parseJson } from "@/lib/json-codec";
 import { filterStateForExport, type ExportSelection } from "@/lib/export-selection";
 
 /**
@@ -29,6 +31,19 @@ import { filterStateForExport, type ExportSelection } from "@/lib/export-selecti
 /** `nextId()` côté web : 1 si la collection est vide. */
 function nextId(items: { id?: number }[]): number {
   return items.length ? Math.max(...items.map((item) => item.id ?? 0)) + 1 : 1;
+}
+
+/** Fusionne les collections importées avec l'état courant (identifiants conservés). */
+function mergeCollections(previous: BpnoteState, imported: BpnoteState): BpnoteState {
+  return {
+    ...previous,
+    tricks: [...previous.tricks, ...imported.tricks],
+    musicGenres: [...previous.musicGenres, ...imported.musicGenres],
+    musicParts: [...previous.musicParts, ...imported.musicParts],
+    artists: [...previous.artists, ...imported.artists],
+    sources: [...previous.sources, ...imported.sources],
+    trickMetadatas: [...previous.trickMetadatas, ...imported.trickMetadatas],
+  };
 }
 
 const EMPTY: BpnoteState = {  version: STANDARD_VERSION,
@@ -65,9 +80,12 @@ type Store = {
   openExport: () => void;
   closeExport: () => void;
   dismissStatus: () => void;
-  importBpnote: () => Promise<void>;
+  /** Importe et fusionne les fichiers `.bpnote` / `.json` choisis. */
+  importFiles: () => Promise<void>;
+  /** Importe le JSON du presse-papiers et le fusionne à l'état courant. */
+  importJsonFromClipboard: () => Promise<void>;
   /** Exporte l'état filtré par la sélection (tout l'état par défaut). */
-  exportBpnote: (selection?: ExportSelection, name?: string) => Promise<void>;
+  exportFile: (selection?: ExportSelection, name?: string, format?: ExportFormat) => Promise<void>;
   /** Vide l'état et supprime le brouillon de sauvegarde automatique. */
   resetWorkspace: () => Promise<void>;
 
@@ -119,23 +137,15 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
   const closeExport = useCallback(() => setExportOpen(false), []);
   const dismissStatus = useCallback(() => setStatus({ kind: "idle" }), []);
 
-  const importBpnote = useCallback(async () => {
+  const importFiles = useCallback(async () => {
     try {
-      const { files, merged } = await pickBpnoteFiles(state);
+      const { files, merged } = await pickImportFiles(state);
 
       if (files.length === 0) {
         return;
       }
 
-      setState((previous) => ({
-        ...previous,
-        tricks: [...previous.tricks, ...merged.tricks],
-        musicGenres: [...previous.musicGenres, ...merged.musicGenres],
-        musicParts: [...previous.musicParts, ...merged.musicParts],
-        artists: [...previous.artists, ...merged.artists],
-        sources: [...previous.sources, ...merged.sources],
-        trickMetadatas: [...previous.trickMetadatas, ...merged.trickMetadatas],
-      }));
+      setState((previous) => mergeCollections(previous, merged));
       setFiles((previous) => [...previous, ...files]);
       setStatus({ kind: "info", message: `Importé : ${files.join(", ")}` });
     } catch (error) {
@@ -143,9 +153,38 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
     }
   }, [state]);
 
-  const exportBpnote = useCallback(async (selection?: ExportSelection, name?: string) => {
+  const importJsonFromClipboard = useCallback(async () => {
+    try {
+      const text = await readClipboardText();
+
+      if (!text.trim()) {
+        setStatus({ kind: "error", message: "Erreur d'import : le presse-papiers est vide." });
+        return;
+      }
+
+      // Parse avant setState : une erreur doit être catchée, pas surgir
+      // pendant le rendu de la mise à jour d'état.
+      const imported = parseJson(text);
+
+      setState((previous) => mergeCollections(previous, imported));
+      setStatus({ kind: "info", message: "JSON importé du presse-papiers." });
+    } catch (error) {
+      setStatus({ kind: "error", message: `Erreur d'import : ${(error as Error).message}` });
+    }
+  }, []);
+
+  const exportFile = useCallback(async (selection?: ExportSelection, name?: string, format: ExportFormat = "bpnote") => {
     try {
       const exported = selection ? filterStateForExport(state, selection) : state;
+
+      if (format === "json") {
+        await shareJson(exported, name);
+        setStatus({
+          kind: "info",
+          message: `Exporté JSON : ${(name ?? "").trim() || "export"}.json`,
+        });
+        return;
+      }
 
       await shareBpnote(exported, name);
       setStatus({ kind: "info", message: `Exporté (${encodedSize(exported)} octets).` });
@@ -216,8 +255,9 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
       openExport,
       closeExport,
       dismissStatus,
-      importBpnote,
-      exportBpnote,
+      importFiles,
+      importJsonFromClipboard,
+      exportFile,
       resetWorkspace,
       addItem,
       updateItem,
@@ -239,8 +279,9 @@ export function BpnoteProvider({ children }: { children: ReactNode }) {
       openExport,
       closeExport,
       dismissStatus,
-      importBpnote,
-      exportBpnote,
+      importFiles,
+      importJsonFromClipboard,
+      exportFile,
       resetWorkspace,
       addItem,
       updateItem,

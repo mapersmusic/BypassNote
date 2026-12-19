@@ -96,7 +96,33 @@ describe("ExportPanel", () => {
     fireEvent.changeText(screen.getByLabelText("Nom du fichier (sans extension)"), "mon-export");
     fireEvent.press(screen.getByLabelText("Exporter la sélection"));
 
-    expect(onExport).toHaveBeenCalledWith("mon-export");
+    expect(onExport).toHaveBeenCalledWith("mon-export", "bpnote");
+  });
+
+  it("exporte au format JSON quand la bascule est activée", () => {
+    const onExport = jest.fn();
+
+    renderPanel({ onExport });
+
+    fireEvent.press(screen.getByLabelText("Exporter au format .json"));
+
+    // Le bouton de bascule et l'extension du nom de fichier affichent `.json`.
+    expect(screen.getAllByText(".json")).toHaveLength(2);
+
+    fireEvent.changeText(screen.getByLabelText("Nom du fichier (sans extension)"), "mon-export");
+    fireEvent.press(screen.getByLabelText("Exporter la sélection"));
+
+    expect(onExport).toHaveBeenCalledWith("mon-export", "json");
+  });
+
+  it("affiche la taille JSON même pour une source sans Key", () => {
+    renderPanel();
+
+    // La source du fixture n'a pas de Key : elle s'exporte avec `key: null`,
+    // le panneau affiche donc la taille du JSON produit.
+    fireEvent.press(screen.getByLabelText("Exporter au format .json"));
+
+    expect(screen.getByText(/^3\/3 · /)).toBeTruthy();
   });
 
   it("affiche le nombre de lignes cochées et la taille filtrée", () => {
